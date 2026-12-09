@@ -10,4 +10,5 @@ public sealed record GoogleAuthCommand(
     string? Institution = null,
     string? Department = null,
     string? PreferredLanguage = null,
-    string? AccessibilityMode = null) : IRequest<Result<AuthResponseDto>>;
+    string? AccessibilityMode = null,
+    bool RememberMe = true) : IRequest<Result<AuthResponseDto>>;

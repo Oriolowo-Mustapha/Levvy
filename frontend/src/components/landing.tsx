@@ -417,12 +417,174 @@ export function LandingFooter() {
       </Link>
       <nav aria-label="Footer">
         <Link href="/host">Host</Link>
-        <Link href="/dashboard">History</Link>
+        <Link href="/dashboard">Dashboard</Link>
         <a href="https://github.com/Oriolowo-Mustapha/Levvy" rel="noreferrer">
           GitHub
         </a>
       </nav>
       <p>Built for HackGlobal 2026</p>
     </footer>
+  );
+}
+
+/* ------------------------------------------------------------------ */
+/* Live Language Switcher Preview (Addition #4)                       */
+/* ------------------------------------------------------------------ */
+
+const SAMPLE_TRANSLATIONS = [
+  {
+    code: "fr",
+    label: "Français",
+    dir: "ltr" as const,
+    text: "Lorsque le prix d’un bien substitut baisse, les acheteurs se tournent vers l’option la moins chère.",
+  },
+  {
+    code: "es",
+    label: "Español",
+    dir: "ltr" as const,
+    text: "Cuando baja el precio de un bien sustituto, los compradores eligen la alternativa más económica.",
+  },
+  {
+    code: "ar",
+    label: "العربية",
+    dir: "rtl" as const,
+    text: "عندما ينخفض سعر السلعة البديلة، يتجه المشترون نحو الخيار الأقل تكلفة.",
+  },
+  {
+    code: "hi",
+    label: "हिन्दी",
+    dir: "ltr" as const,
+    text: "जब किसी विकल्प वस्तु की कीमत घटती है, तो खरीदार सस्ते विकल्प की ओर बढ़ते हैं।",
+  },
+  {
+    code: "de",
+    label: "Deutsch",
+    dir: "ltr" as const,
+    text: "Wenn der Preis eines Substituts sinkt, wechseln Käufer zur günstigeren Alternative.",
+  },
+];
+
+export function LiveTranslationPreview() {
+  const [langCode, setLangCode] = useState("fr");
+  const active =
+    SAMPLE_TRANSLATIONS.find((item) => item.code === langCode) ??
+    SAMPLE_TRANSLATIONS[0];
+
+  return (
+    <section className="mk-section" aria-labelledby="mk-preview-title">
+      <h2 id="mk-preview-title" className="mk-title">
+        See live translation in action
+      </h2>
+      <div className="live-preview-shell">
+        <div
+          className="lang-pills"
+          role="group"
+          aria-label="Preview translation language"
+        >
+          {SAMPLE_TRANSLATIONS.map((item) => (
+            <button
+              key={item.code}
+              type="button"
+              className={`lang-pill${langCode === item.code ? " active" : ""}`}
+              aria-pressed={langCode === item.code}
+              onClick={() => setLangCode(item.code)}
+            >
+              {item.label}
+            </button>
+          ))}
+        </div>
+        <div className="live-preview-grid">
+          <div className="live-preview-card original">
+            <small>Original speech · English</small>
+            <p>
+              “So when the price of a substitute falls, buyers move toward the
+              cheaper good.”
+            </p>
+          </div>
+          <div
+            className="live-preview-card translated"
+            lang={active.code}
+            dir={active.dir}
+          >
+            <small>Live subtitle · {active.label}</small>
+            <p>“{active.text}”</p>
+          </div>
+        </div>
+      </div>
+    </section>
+  );
+}
+
+/* ------------------------------------------------------------------ */
+/* Segregated Two-Actor Showcase (Lecturer vs Student)                */
+/* ------------------------------------------------------------------ */
+
+const ACTOR_CARDS = {
+  lecturer: [
+    {
+      title: "Broadcast from any device",
+      body: "Capture from microphone, desktop browser tab, or upload MP3/WAV/M4A/WebM recordings for instant transcription.",
+    },
+    {
+      title: "Projector-ready QR & room code",
+      body: "Open a full-screen classroom QR slide so hundreds of students join in seconds without creating an account.",
+    },
+    {
+      title: "Clean studio wrap-up",
+      body: "Course-grouped hosted rooms, live student counts, saved recordings, and studio defaults — zero student clutter.",
+    },
+  ],
+  student: [
+    {
+      title: "Live captions & speech playback",
+      body: "Read synchronized captions in your preferred language, expand full-screen, or hear translated captions read aloud.",
+    },
+    {
+      title: "Grounded Ask Levvy Q&A",
+      body: "Every answer cites clickable [mm:ss] audio receipts from the recording — or honestly states when not covered.",
+    },
+    {
+      title: "Study packs, flashcards & exports",
+      body: "Search transcripts, adjust playback speed, flip cited flashcards, and export Markdown, Anki CSV, or PDF notes.",
+    },
+  ],
+};
+
+export function RoleShowcase() {
+  const [tab, setTab] = useState<"lecturer" | "student">("student");
+  return (
+    <section className="mk-section" aria-labelledby="mk-roles-title">
+      <h2 id="mk-roles-title" className="mk-title">
+        Two tailored workspaces, zero clutter
+      </h2>
+      <div className="actor-tabs" role="tablist" aria-label="Workspace role">
+        <button
+          type="button"
+          role="tab"
+          aria-selected={tab === "student"}
+          className={tab === "student" ? "active" : ""}
+          onClick={() => setTab("student")}
+        >
+          Student Workspace
+        </button>
+        <button
+          type="button"
+          role="tab"
+          aria-selected={tab === "lecturer"}
+          className={tab === "lecturer" ? "active" : ""}
+          onClick={() => setTab("lecturer")}
+        >
+          Lecturer Studio
+        </button>
+      </div>
+      <div className="actor-grid" role="tabpanel">
+        {ACTOR_CARDS[tab].map((card) => (
+          <article key={card.title} className="actor-tile">
+            <h3>{card.title}</h3>
+            <p>{card.body}</p>
+          </article>
+        ))}
+      </div>
+    </section>
   );
 }

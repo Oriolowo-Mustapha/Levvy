@@ -14,6 +14,7 @@ const profile = {
   captionFontSize: "md",
   accessibilityMode: "standard",
   authProvider: "local",
+  onboardingCompleted: true,
 };
 const lines = [
   {
@@ -438,16 +439,23 @@ test("dashboard filters actual fixture sessions and saves profile", async ({
   await expect(
     page.getByRole("heading", { name: "Hello, Ada." }),
   ).toBeVisible();
-  await page.getByLabel("Search lectures").fill("no-match");
+  await page.getByLabel("Search hosted lectures").fill("no-match");
   await expect(page.locator(".session-card")).toHaveCount(0);
-  await page.getByLabel("Search lectures").fill("accessibility");
+  await page.getByLabel("Search hosted lectures").fill("accessibility");
   await expect(page.locator(".session-card")).toHaveCount(1);
   await page.getByLabel("First name").fill("Amara");
-  await page.getByRole("button", { name: "Save preferences" }).click();
-  await expect(page.getByText("Your preferences are saved.")).toBeVisible();
+  await page.getByRole("button", { name: "Save studio defaults" }).click();
+  await expect(page.getByText("Your studio defaults are saved.")).toBeVisible();
   await expect(
     page.getByRole("heading", { name: "Hello, Amara." }),
   ).toBeVisible();
+  // Strict Lecturer segregation: no student metrics, study packs, or student preferences
+  await expect(page.getByText("Lectures attended")).toHaveCount(0);
+  await expect(
+    page.getByRole("heading", { name: "Study packs" }),
+  ).toHaveCount(0);
+  await expect(page.getByLabel("Caption size")).toHaveCount(0);
+  await expect(page.getByRole("link", { name: "Join a lecture" })).toHaveCount(0);
 });
 
 test("study pack has playable citations and keyboard-operable flashcards", async ({
@@ -456,6 +464,20 @@ test("study pack has playable citations and keyboard-operable flashcards", async
   await fixtures(page);
   await page.goto(`/session/${code}/pack`);
   await expect(page.locator(".summary-text .receipt")).toHaveCount(1);
+  await expect(
+    page.getByRole("button", { name: "Export Markdown" }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("button", { name: "Export Anki CSV" }),
+  ).toBeVisible();
+  await page.getByRole("button", { name: "1.5×" }).click();
+  await expect(page.getByRole("button", { name: "1.5×" })).toHaveAttribute(
+    "aria-pressed",
+    "true",
+  );
+  await page.getByLabel("Search transcript").fill("perspective");
+  await expect(page.locator(".transcript-line")).toHaveCount(1);
+  await page.getByLabel("Search transcript").fill("");
   const flip = page.locator(".flashcard-face");
   await flip.focus();
   await page.keyboard.press("Enter");
@@ -548,4 +570,177 @@ test("a lost socket reconnects with the same caption language", async ({
   await page.goto(`/session/${code}`);
   await expect.poll(() => opens, { timeout: 10000 }).toBeGreaterThan(1);
   await expect(page.getByText("Connected", { exact: true })).toBeVisible();
+});
+
+test("student dashboard hides lecturer controls and /host gates students", async ({
+  page,
+}) => {
+  const studentProfile = {
+    ...profile,
+    firstName: "Zainab",
+    role: "student" as const,
+    onboardingCompleted: true,
+  };
+  await page.addInitScript(
+    ({ studentProfile }) =>
+      localStorage.setItem(
+        "levvy.auth",
+        JSON.stringify({
+          accessToken: "explicit-student-token",
+          expiresAtUtc: "2099-01-01T00:00:00Z",
+          user: studentProfile,
+        }),
+      ),
+    { studentProfile },
+  );
+  await page.route("http://localhost:5000/**", async (route) => {
+    const path = new URL(route.request().url()).pathname;
+    if (path.endsWith("/dashboard")) {
+      return route.fulfill({
+        json: {
+          profile: studentProfile,
+          totalSessionsHosted: 0,
+          totalSessionsAttended: 1,
+          totalQuestionsAsked: 2,
+          totalStudyPacksAvailable: 1,
+          hostedSessions: [],
+          attendedSessions: [
+            {
+              ...session,
+              startedAtUtc: "2026-11-14T09:00:00Z",
+              hasStudyPack: true,
+              hasRecording: true,
+            },
+          ],
+          studyPacks: [
+            {
+              studyPackId: "pack-1",
+              sessionCode: code,
+              sessionTitle: session.title,
+              flashcardCount: 1,
+            },
+          ],
+        },
+        headers: { "Access-Control-Allow-Origin": "*" },
+      });
+    }
+    return route.fulfill({
+      json: session,
+      headers: { "Access-Control-Allow-Origin": "*" },
+    });
+  });
+
+  await page.goto("/dashboard");
+  await expect(
+    page.getByRole("heading", { name: "Hello, Zainab." }),
+  ).toBeVisible();
+  await expect(page.getByText("Lectures attended")).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Study packs" })).toBeVisible();
+  await expect(page.getByLabel("Caption size")).toBeVisible();
+  await expect(page.getByRole("link", { name: "Host a lecture" })).toHaveCount(0);
+  await expect(page.getByText("Your hosted lectures")).toHaveCount(0);
+
+  await page.goto("/host");
+  await expect(
+    page.getByRole("heading", { name: /Lecturer Accounts Only/i }),
+  ).toBeVisible();
+});
+
+test("new user completes role-specific onboarding and reaches segregated dashboard", async ({
+  page,
+}) => {
+  let userState = {
+    ...profile,
+    firstName: "Tunde",
+    role: "student" as "student" | "instructor",
+    onboardingCompleted: false,
+  };
+  await page.route("http://localhost:5000/**", async (route) => {
+    const path = new URL(route.request().url()).pathname;
+    const method = route.request().method();
+    if (path === "/auth/register" && method === "POST") {
+      return route.fulfill({
+        json: {
+          accessToken: "new-user-token",
+          expiresAtUtc: "2099-01-01T00:00:00Z",
+          user: userState,
+        },
+        headers: { "Access-Control-Allow-Origin": "*" },
+      });
+    }
+    if (path.endsWith("/profile") && method === "PUT") {
+      userState = { ...userState, ...route.request().postDataJSON() };
+      return route.fulfill({
+        json: userState,
+        headers: { "Access-Control-Allow-Origin": "*" },
+      });
+    }
+    if (path.endsWith("/dashboard")) {
+      return route.fulfill({
+        json: {
+          profile: userState,
+          totalSessionsHosted: 0,
+          totalSessionsAttended: 0,
+          totalQuestionsAsked: 0,
+          totalStudyPacksAvailable: 0,
+          hostedSessions: [],
+          attendedSessions: [],
+          studyPacks: [],
+        },
+        headers: { "Access-Control-Allow-Origin": "*" },
+      });
+    }
+    return route.fulfill({
+      json: session,
+      headers: { "Access-Control-Allow-Origin": "*" },
+    });
+  });
+
+  await page.goto("/signup");
+  await page.getByLabel("First name").fill("Tunde");
+  await page.getByLabel("Last name").fill("Ade");
+  await page.getByLabel("Email address").fill("tunde@example.test");
+  await page.getByLabel("Password", { exact: true }).fill("long-test-password");
+  await page.getByRole("button", { name: "Create account" }).click();
+
+  await expect(page).toHaveURL("/onboarding");
+  const axe = await new AxeBuilder({ page })
+    .withTags(["wcag2a", "wcag2aa", "wcag21aa", "wcag22aa"])
+    .analyze();
+  expect(axe.violations).toEqual([]);
+
+  await page.getByRole("radio", { name: /Lecturer \/ Host/i }).click();
+  await page.getByRole("button", { name: /Continue as Lecturer/i }).click();
+  await page.getByLabel("Institution").fill("Unilag");
+  await page.getByRole("button", { name: "Enter workspace" }).click();
+
+  await expect(page).toHaveURL("/dashboard");
+  await expect(
+    page.getByRole("heading", { name: "Hello, Tunde." }),
+  ).toBeVisible();
+  await expect(page.getByText("Lectures hosted")).toBeVisible();
+  await expect(
+    page.getByRole("heading", { name: "Study packs" }),
+  ).toHaveCount(0);
+});
+
+test("landing preview switches languages live and host opens projector QR modal", async ({
+  page,
+}) => {
+  await fixtures(page, true);
+  await page.goto("/");
+  await page.getByRole("button", { name: "العربية" }).click();
+  await expect(
+    page.locator(".live-preview-card.translated"),
+  ).toHaveAttribute("dir", "rtl");
+  await page.getByRole("tab", { name: "Lecturer Studio" }).click();
+  await expect(page.getByText("Projector-ready QR & room code")).toBeVisible();
+
+  await page.goto("/host");
+  await page.getByLabel("Lecture title").fill("ECN 201 Elasticity");
+  await page.getByRole("button", { name: "Create lecture room" }).click();
+  await page.getByRole("button", { name: "Projector mode" }).click();
+  await expect(page.locator(".projector-dialog")).toBeVisible();
+  await expect(page.locator(".projector-code")).toContainText(code);
+  await page.getByRole("button", { name: "Close projector view" }).click();
 });

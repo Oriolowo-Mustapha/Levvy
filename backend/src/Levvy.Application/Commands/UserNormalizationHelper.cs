@@ -36,9 +36,9 @@ internal static class UserNormalizationHelper
     internal static string? TrimOrNull(string? value)
         => string.IsNullOrWhiteSpace(value) ? null : value.Trim();
 
-    internal static AuthResponseDto BuildAuthResponse(User user, IJwtTokenGenerator jwt)
+    internal static AuthResponseDto BuildAuthResponse(User user, IJwtTokenGenerator jwt, bool rememberMe = true)
     {
-        var (token, expiresAtUtc) = jwt.GenerateToken(user);
+        var (token, expiresAtUtc) = jwt.GenerateToken(user, rememberMe);
         return new AuthResponseDto(token, expiresAtUtc, UserProfileDto.FromEntity(user));
     }
 }

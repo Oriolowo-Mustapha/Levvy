@@ -175,6 +175,12 @@ export function TranscriptFeed({
   parts?: StudyPackPartDto[];
   size?: number;
 }) {
+  const [search, setSearch] = useState("");
+  const needle = search.trim().toLowerCase();
+  const visibleLines = needle
+    ? lines.filter((line) => line.text.toLowerCase().includes(needle))
+    : lines;
+
   // Map each chapter header to the offset it precedes, for O(n) interleaving.
   const headerAt = new Map<number, StudyPackPartDto>();
   for (const part of parts ?? []) {
@@ -185,18 +191,34 @@ export function TranscriptFeed({
       <div className="section-heading">
         <h2>Transcript</h2>
         <span>
-          {lines.length} segments
+          {visibleLines.length}
+          {needle ? ` of ${lines.length}` : ""} segments
           {headerAt.size > 0 ? ` · ${headerAt.size} parts` : ""}
         </span>
       </div>
+      {lines.length > 0 && (
+        <label className="transcript-search">
+          <Icon name="search" size={15} />
+          <input
+            aria-label="Search transcript"
+            placeholder="Filter transcript keywords…"
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+          />
+        </label>
+      )}
       {lines.length === 0 ? (
         <EmptyState title="Ready when your lecturer is">
           Captions will appear as speech is transcribed. There is no transcript
           yet.
         </EmptyState>
+      ) : visibleLines.length === 0 ? (
+        <EmptyState title="No matching transcript lines">
+          Try a different keyword to jump to a moment in this lecture.
+        </EmptyState>
       ) : (
         <div className="transcript-list">
-          {lines.map((line) => {
+          {visibleLines.map((line) => {
             const part = headerAt.get(line.offsetMs);
             return (
               <div key={line.offsetMs}>
@@ -251,6 +273,11 @@ export function AudioPlaybackControl({
   const audio = useRef<HTMLAudioElement>(null);
   const [error, setError] = useState("");
   const [loaded, setLoaded] = useState(false);
+  const [speed, setSpeed] = useState(1);
+  function changeSpeed(next: number) {
+    setSpeed(next);
+    if (audio.current) audio.current.playbackRate = next;
+  }
   function play(ms: number) {
     const el = audio.current;
     if (!el) return;
@@ -288,13 +315,33 @@ export function AudioPlaybackControl({
         controls
         preload="none"
         src={getSessionAudioUrl(code)}
-        onLoadedMetadata={() => setLoaded(true)}
+        onLoadedMetadata={() => {
+          setLoaded(true);
+          if (audio.current) audio.current.playbackRate = speed;
+        }}
         onTimeUpdate={() => {
           if (audio.current) onActive(audio.current.currentTime * 1000);
         }}
         onError={() => setError("No recording is available yet.")}
         aria-label="Lecture audio recording"
       />
+      <div
+        className="speed-pills"
+        role="group"
+        aria-label="Audio playback speed"
+      >
+        {[0.75, 1, 1.25, 1.5, 2].map((rate) => (
+          <button
+            key={rate}
+            type="button"
+            className={`speed-pill num${speed === rate ? " active" : ""}`}
+            aria-pressed={speed === rate}
+            onClick={() => changeSpeed(rate)}
+          >
+            {rate}×
+          </button>
+        ))}
+      </div>
       {error && (
         <p className="muted" role="status">
           {error}
@@ -476,6 +523,17 @@ export function SessionCard({
   onEnd?: () => void;
   children?: ReactNode;
 }) {
+  const [copiedLink, setCopiedLink] = useState(false);
+  function copyJoinLink() {
+    if (typeof window === "undefined") return;
+    void navigator.clipboard
+      ?.writeText(`${window.location.origin}/session/${encodeURIComponent(code)}`)
+      .then(() => {
+        setCopiedLink(true);
+        setTimeout(() => setCopiedLink(false), 1800);
+      })
+      .catch(() => {});
+  }
   const primaryHref =
     hosted && live ? `/host?code=${encodeURIComponent(code)}` : `/session/${code}`;
   const primaryLabel = hosted
@@ -514,6 +572,16 @@ export function SessionCard({
           {primaryLabel}
           <Icon name="arrow" size={14} />
         </Link>
+        {hosted && (
+          <button
+            type="button"
+            className="button secondary small"
+            onClick={copyJoinLink}
+          >
+            <Icon name="copy" size={13} />
+            {copiedLink ? "Copied link" : "Copy link"}
+          </button>
+        )}
         {hosted && live && onEnd && (
           <button
             type="button"

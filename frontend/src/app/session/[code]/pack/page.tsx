@@ -1,16 +1,33 @@
 "use client";
 import { use, useEffect, useRef, useState } from "react";
-import type { FlashcardDto, StudyPackResponse } from "../../../../lib/api";
+import { formatMmSs, type FlashcardDto, type StudyPackResponse } from "../../../../lib/api";
 import { errorText, request, roomPath } from "../../../../lib/client";
 import {
   AppHeader,
   AudioReceiptChip,
   EmptyState,
   ErrorState,
+  Icon,
   LoadingState,
   PillDot,
   PrimaryActionButton,
 } from "../../../../components/ui";
+
+function downloadTextFile(filename: string, content: string, mime: string) {
+  const blob = new Blob([content], { type: mime });
+  const url = URL.createObjectURL(blob);
+  const anchor = document.createElement("a");
+  anchor.href = url;
+  anchor.download = filename;
+  document.body.appendChild(anchor);
+  anchor.click();
+  anchor.remove();
+  URL.revokeObjectURL(url);
+}
+
+function csvCell(value: string) {
+  return `"${value.replace(/"/g, '""')}"`;
+}
 import {
   AudioPlaybackControl,
   TranscriptFeed,
@@ -106,6 +123,30 @@ export default function StudyPackPage({
       );
     });
   }
+  function exportMarkdown() {
+    if (!pack) return;
+    const cardsMd = pack.flashcards
+      .map(
+        (c, i) =>
+          `### ${i + 1}. ${c.front}\n- **Answer:** ${c.back}\n- **Timestamp:** [${formatMmSs(c.sourceOffsetMs)}]`,
+      )
+      .join("\n\n");
+    const transcriptMd = pack.transcript
+      .map((l) => `- **[${formatMmSs(l.offsetMs)}]** ${l.text}`)
+      .join("\n");
+    const md = `# ${pack.title}\nRoom: ${pack.code}\n\n## Summary\n\n${pack.summary}\n\n## Flashcards\n\n${cardsMd}\n\n## Transcript\n\n${transcriptMd}\n`;
+    downloadTextFile(`${pack.code}-study-pack.md`, md, "text/markdown;charset=utf-8");
+  }
+  function exportAnkiCsv() {
+    if (!pack) return;
+    const rows = [
+      "Front,Back,Timestamp",
+      ...pack.flashcards.map((c) =>
+        [csvCell(c.front), csvCell(c.back), csvCell(formatMmSs(c.sourceOffsetMs))].join(","),
+      ),
+    ].join("\n");
+    downloadTextFile(`${pack.code}-flashcards-anki.csv`, rows, "text/csv;charset=utf-8");
+  }
   return (
     <>
       <AppHeader
@@ -118,6 +159,34 @@ export default function StudyPackPage({
             <p>Revisit the ideas. Hear the source. Make them yours.</p>
           </div>
         </div>
+        {pack && (
+          <div className="export-bar" aria-label="Export study pack">
+            <button
+              type="button"
+              className="button secondary small"
+              onClick={exportMarkdown}
+            >
+              <Icon name="download" size={14} />
+              Export Markdown
+            </button>
+            <button
+              type="button"
+              className="button secondary small"
+              disabled={!pack.flashcards.length}
+              onClick={exportAnkiCsv}
+            >
+              <Icon name="copy" size={14} />
+              Export Anki CSV
+            </button>
+            <button
+              type="button"
+              className="button secondary small"
+              onClick={() => window.print()}
+            >
+              Print / Save PDF
+            </button>
+          </div>
+        )}
         {loading && (
           <LoadingState>Gathering your study materials…</LoadingState>
         )}

@@ -1,39 +1,57 @@
 @import "tailwindcss";
 
 /*
- * Levvy visual system — monochrome "AI translator" look:
- * soft grey canvas, white cards, one near-black card for translated text,
- * round icon buttons, pill controls, black pill CTAs, halftone dot visuals.
+ * Levvy visual system — Ivory Taupe editorial studio palette:
+ * warm ivory canvas (#FAF6EC), sand-taupe cards (#F0E7DA),
+ * signature taupe pills (#E6D8C8), obsidian-taupe dark surfaces (#282824).
  */
 :root {
-  --bg: #f1f1f1;
-  --card: #fafafa;
-  --field: #ffffff;
-  --chip: #e7e7e7;
-  --chip-in-card: #efefef;
-  --ink: #0c0c0c;
-  --ink-2: #3a3a3a;
-  --muted: #6b6b6b; /* ≥ 4.5:1 on --bg and --card */
-  --faint: #7d7d7d; /* large display text only — ~3.6:1 on --bg */
-  --line: #e2e2e2;
-  --dark: #0b0b0b;
-  --dark-2: #1d1d1d;
-  --dark-muted: #a3a3a3;
-  --live: #d23b2f;
-  --good: #1f7a3f;
-  --warn: #9a5b13;
+  --ivory-50: #faf6ec;
+  --ivory-100: #f0e7da;
+  --ivory-200: #e6d8c8;
+  --ivory-300: #c7b8aa;
+  --ivory-400: #a89a8c;
+  --ivory-500: #888074;
+  --ivory-600: #6f665d;
+  --ivory-700: #544e47;
+  --ivory-800: #3a3732;
+  --ivory-900: #282824;
+
+  --bg: var(--ivory-50);
+  --card: var(--ivory-100);
+  --field: #fffdf8;
+  --chip: var(--ivory-200);
+  --chip-in-card: var(--ivory-200);
+  --ink: var(--ivory-900);
+  --ink-2: var(--ivory-700);
+  --muted: var(--ivory-700);
+  --faint: var(--ivory-600);
+  --line: var(--ivory-300);
+  --dark: var(--ivory-900);
+  --dark-2: var(--ivory-800);
+  --dark-muted: #d6cbbd;
+  --live: #c93b2b;
+  --good: #1d6f3a;
+  --warn: #8c510f;
   --radius-card: 24px;
   --radius-inner: 18px;
   --radius-lg: 20px;
   --radius-md: 14px;
-  --shadow-soft: 0 1px 2px rgb(0 0 0 / 0.04), 0 8px 24px rgb(0 0 0 / 0.04);
-  --shadow-sm: 0 1px 2px rgb(0 0 0 / 0.05);
-  --shadow-md: 0 2px 6px rgb(0 0 0 / 0.06), 0 12px 32px rgb(0 0 0 / 0.06);
+  --shadow-soft:
+    0 1px 2px rgb(40 40 36 / 0.05), 0 10px 28px rgb(40 40 36 / 0.06);
+  --shadow-sm: 0 1px 2px rgb(40 40 36 / 0.06);
+  --shadow-md:
+    0 2px 8px rgb(40 40 36 / 0.07), 0 14px 34px rgb(40 40 36 / 0.08);
   --surface: var(--card);
   --gutter: clamp(16px, 3vw, 32px);
   --font:
-    var(--font-sans), "Inter", ui-sans-serif, system-ui, -apple-system,
-    "Segoe UI", Roboto, sans-serif;
+    var(--font-sans), "Plus Jakarta Sans", ui-sans-serif, system-ui,
+    -apple-system, "Segoe UI", Roboto, sans-serif;
+  --font-serif:
+    var(--font-display), "Instrument Serif", Georgia, "Times New Roman", serif;
+  --font-code:
+    var(--font-mono), "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo,
+    monospace;
 }
 * {
   box-sizing: border-box;
@@ -48,7 +66,12 @@ body {
   min-height: 100svh;
   display: flex;
   flex-direction: column;
-  background: var(--bg);
+  background-color: var(--bg);
+  background-image: radial-gradient(
+    ellipse 85% 48% at 50% 0%,
+    rgb(230 216 200 / 0.58),
+    transparent 70%
+  );
   color: var(--ink);
   font-family: var(--font);
   font-size: 15px;
@@ -84,6 +107,21 @@ h3 {
   letter-spacing: -0.02em;
   line-height: 1.15;
   font-weight: 600;
+}
+h1,
+.mk-title {
+  font-family: var(--font-serif);
+  font-weight: 400;
+  letter-spacing: -0.015em;
+  line-height: 1.08;
+}
+.num,
+.room-code strong,
+.receipt,
+.host-transcript-line time,
+.transcript-time {
+  font-family: var(--font-code);
+  font-variant-numeric: tabular-nums;
 }
 :focus-visible {
   outline: 2px solid var(--ink);
@@ -1573,8 +1611,9 @@ h3 {
 }
 .session-card-footer {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 12px;
+  gap: 8px 10px;
   margin-top: auto;
   font-size: 13px;
 }
@@ -1812,6 +1851,36 @@ h3 {
 }
 .google-auth .button.secondary {
   background: var(--card);
+}
+.onboarding-steps {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  color: var(--muted);
+  margin-bottom: 12px;
+}
+.onboarding-steps span.active {
+  color: var(--ink);
+  font-weight: 600;
+}
+.onboarding-steps span.done {
+  color: var(--ink-2);
+}
+.role-picker,
+.onboarding-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.quick-join-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  align-items: stretch;
+}
+.quick-join-row > :first-child {
+  flex: 1 1 220px;
 }
 
 /* ---------- Responsive ---------- */
@@ -2617,4 +2686,200 @@ h3 {
 }
 .home-footer p {
   margin-left: auto;
+}
+
+/* ---------- Landing Live Preview, Role Switcher & Feature Additions ---------- */
+.live-preview-shell {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-card);
+  padding: clamp(18px, 3vw, 26px);
+  box-shadow: var(--shadow-soft);
+}
+.lang-pills,
+.speed-pills,
+.course-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+.lang-pill,
+.speed-pill,
+.course-pill {
+  border: 1px solid var(--line);
+  background: var(--field);
+  color: var(--ink);
+  border-radius: 999px;
+  padding: 6px 13px;
+  font-size: 13px;
+  font-weight: 500;
+  transition:
+    background-color 140ms ease,
+    border-color 140ms ease;
+}
+.lang-pill:hover,
+.speed-pill:hover,
+.course-pill:hover {
+  background: var(--chip);
+}
+.lang-pill.active,
+.speed-pill.active,
+.course-pill.active {
+  background: var(--dark);
+  color: var(--ivory-50);
+  border-color: var(--dark);
+}
+.live-preview-grid {
+  display: grid;
+  gap: 12px;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+}
+.live-preview-card {
+  border-radius: var(--radius-inner);
+  padding: 18px 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-height: 132px;
+  justify-content: space-between;
+}
+.live-preview-card.original {
+  background: var(--field);
+  border: 1px solid var(--line);
+  color: var(--ink);
+}
+.live-preview-card.translated {
+  background: var(--dark);
+  color: var(--ivory-50);
+}
+.live-preview-card small {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--muted);
+}
+.live-preview-card.translated small {
+  color: var(--dark-muted);
+}
+.live-preview-card p {
+  font-size: 16.5px;
+  line-height: 1.45;
+  font-weight: 500;
+}
+
+.actor-tabs {
+  display: inline-flex;
+  padding: 4px;
+  border-radius: 999px;
+  background: var(--chip);
+  border: 1px solid var(--line);
+  gap: 4px;
+  margin-bottom: 18px;
+}
+.actor-tabs button {
+  border: 0;
+  background: transparent;
+  color: var(--ink-2);
+  padding: 8px 18px;
+  border-radius: 999px;
+  font-size: 14px;
+  font-weight: 600;
+}
+.actor-tabs button.active {
+  background: var(--dark);
+  color: var(--ivory-50);
+}
+.actor-grid {
+  display: grid;
+  gap: 14px;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+}
+.actor-tile {
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  padding: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.actor-tile h3 {
+  font-size: 16px;
+}
+.actor-tile p {
+  font-size: 14px;
+  color: var(--muted);
+}
+
+.export-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  align-items: center;
+  margin: 14px 0 20px;
+}
+.projector-dialog {
+  border: 1px solid var(--line);
+  border-radius: var(--radius-card);
+  background: var(--bg);
+  color: var(--ink);
+  padding: clamp(24px, 5vw, 48px);
+  max-width: 640px;
+  width: calc(100% - 32px);
+  box-shadow: var(--shadow-md);
+}
+.projector-dialog::backdrop {
+  background: rgb(40 40 36 / 0.72);
+  backdrop-filter: blur(4px);
+}
+.projector-stage {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 16px;
+}
+.projector-code {
+  font-family: var(--font-code);
+  font-size: clamp(36px, 8vw, 64px);
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  background: var(--chip);
+  border: 1px solid var(--line);
+  padding: 10px 26px;
+  border-radius: var(--radius-inner);
+}
+.transcript-search {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  background: var(--field);
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  padding: 7px 14px;
+  margin-bottom: 10px;
+}
+.transcript-search input {
+  border: 0;
+  background: transparent;
+  width: 100%;
+  min-width: 0;
+  font-size: 13.5px;
+  outline: none;
+}
+
+@media print {
+  .app-header,
+  .export-bar,
+  .audio-player,
+  .skip-link {
+    display: none !important;
+  }
+  body {
+    background: #ffffff !important;
+    background-image: none !important;
+  }
 }

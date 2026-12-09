@@ -29,9 +29,11 @@ import {
   FeatureBento,
   HowItWorks,
   LandingFooter,
+  LiveTranslationPreview,
   Personas,
   ProofBand,
   ReceiptSection,
+  RoleShowcase,
 } from "../components/landing";
 
 export default function Home() {
@@ -300,7 +302,9 @@ function HomeContent() {
         <RecentLecture />
         </div>
         <HowItWorks />
+        <LiveTranslationPreview />
         <ReceiptSection />
+        <RoleShowcase />
         <FeatureBento />
         <Personas />
         <ProofBand />

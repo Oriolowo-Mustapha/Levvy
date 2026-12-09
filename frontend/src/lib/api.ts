@@ -98,6 +98,7 @@ export interface UserProfileDto {
   captionFontSize: "sm" | "md" | "lg" | "xl";
   createdAtUtc: string;
   lastLoginAtUtc: string;
+  onboardingCompleted?: boolean;
 }
 
 export interface AuthResponseDto {
@@ -143,6 +144,7 @@ export interface UpdateUserProfileRequest {
   accessibilityMode?: "standard" | "deaf_hoh" | "international";
   captionFontSize?: "sm" | "md" | "lg" | "xl";
   avatarUrl?: string;
+  onboardingCompleted?: boolean;
 }
 
 export interface DashboardSessionItemDto {
@@ -176,6 +178,9 @@ export interface UserDashboardDto {
   hostedSessions: DashboardSessionItemDto[];
   attendedSessions: DashboardSessionItemDto[];
   studyPacks: DashboardStudyPackItemDto[];
+  totalStudentsReached?: number;
+  totalRecordingsSaved?: number;
+  liveHostedCount?: number;
 }
 
 // --- WebSocket Event Payloads ---

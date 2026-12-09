@@ -10,9 +10,10 @@ public sealed record RegisterUserRequest(
     string? Department = null,
     string? PreferredLanguage = null,
     string? AccessibilityMode = null,
-    string? CaptionFontSize = null);
+    string? CaptionFontSize = null,
+    bool RememberMe = true);
 
-public sealed record LoginUserRequest(string Email, string Password);
+public sealed record LoginUserRequest(string Email, string Password, bool RememberMe = true);
 
 public sealed record GoogleAuthRequest(
     string IdToken,
@@ -20,7 +21,8 @@ public sealed record GoogleAuthRequest(
     string? Institution = null,
     string? Department = null,
     string? PreferredLanguage = null,
-    string? AccessibilityMode = null);
+    string? AccessibilityMode = null,
+    bool RememberMe = true);
 
 public sealed record UpdateUserProfileRequest(
     string FirstName,
@@ -31,4 +33,5 @@ public sealed record UpdateUserProfileRequest(
     string? PreferredLanguage = null,
     string? AccessibilityMode = null,
     string? CaptionFontSize = null,
-    string? AvatarUrl = null);
+    string? AvatarUrl = null,
+    bool? OnboardingCompleted = null);

@@ -6,6 +6,7 @@ import {
   AppHeader,
   AudioVisualizer,
   ErrorState,
+  Icon,
   PillDot,
   PrimaryActionButton,
 } from "./ui";
@@ -16,6 +17,9 @@ export function AuthForm({ register = false }: { register?: boolean }) {
   const router = useRouter();
   const [busy, setBusy] = useState(false);
   const [remember, setRemember] = useState(true);
+  const [selectedRole, setSelectedRole] = useState<"student" | "instructor">(
+    "student",
+  );
   const [error, setError] = useState("");
   async function submit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -25,10 +29,19 @@ export function AuthForm({ register = false }: { register?: boolean }) {
     try {
       const data = await request<AuthResponseDto>(
         register ? "/auth/register" : "/auth/login",
-        { method: "POST", body: JSON.stringify(values) },
+        {
+          method: "POST",
+          body: JSON.stringify({
+            ...values,
+            ...(register ? { role: selectedRole } : {}),
+            rememberMe: remember,
+          }),
+        },
       );
       saveAuth(data, remember);
-      router.push("/dashboard");
+      router.push(
+        data.user.onboardingCompleted === false ? "/onboarding" : "/dashboard",
+      );
     } catch (e) {
       setError(errorText(e));
     } finally {
@@ -69,13 +82,48 @@ export function AuthForm({ register = false }: { register?: boolean }) {
                     />
                   </label>
                 </div>
-                <label>
-                  I’m joining as
-                  <select name="role">
-                    <option value="student">Student</option>
-                    <option value="instructor">Instructor</option>
-                  </select>
-                </label>
+                <div className="role-picker">
+                  <span className="entry-label">I’m joining as</span>
+                  <div
+                    className="source-options"
+                    role="radiogroup"
+                    aria-label="Account role"
+                  >
+                    {(
+                      [
+                        [
+                          "student",
+                          "book",
+                          "Student",
+                          "Live captions, translation & study packs",
+                        ],
+                        [
+                          "instructor",
+                          "mic",
+                          "Lecturer / Host",
+                          "Broadcast rooms, recordings & transcripts",
+                        ],
+                      ] as const
+                    ).map(([roleKey, iconName, title, desc]) => (
+                      <button
+                        key={roleKey}
+                        type="button"
+                        role="radio"
+                        aria-checked={selectedRole === roleKey}
+                        className={selectedRole === roleKey ? "selected" : ""}
+                        onClick={() => setSelectedRole(roleKey)}
+                      >
+                        <span className="icon-chip">
+                          <Icon name={iconName} size={15} />
+                        </span>
+                        <span>
+                          <strong>{title}</strong>
+                          <small>{desc}</small>
+                        </span>
+                      </button>
+                    ))}
+                  </div>
+                </div>
               </>
             )}
             <label>
@@ -126,9 +174,14 @@ export function AuthForm({ register = false }: { register?: boolean }) {
             </Link>
           </p>
           <GoogleSignIn
+            rememberMe={remember}
             onSuccess={(data) => {
               saveAuth(data, remember);
-              router.push("/dashboard");
+              router.push(
+                data.user.onboardingCompleted === false
+                  ? "/onboarding"
+                  : "/dashboard",
+              );
             }}
           />
         </section>
@@ -138,8 +191,10 @@ export function AuthForm({ register = false }: { register?: boolean }) {
 }
 
 function GoogleSignIn({
+  rememberMe,
   onSuccess,
 }: {
+  rememberMe: boolean;
   onSuccess: (data: AuthResponseDto) => void;
 }) {
   const [clientId, setClientId] = useState(
@@ -170,7 +225,7 @@ function GoogleSignIn({
           onSuccess(
             await request<AuthResponseDto>("/auth/google", {
               method: "POST",
-              body: JSON.stringify({ idToken: credential }),
+              body: JSON.stringify({ idToken: credential, rememberMe }),
             }),
           );
         } catch (e) {

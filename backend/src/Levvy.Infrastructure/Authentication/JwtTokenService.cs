@@ -13,13 +13,17 @@ namespace Levvy.Infrastructure.Authentication;
 public sealed class JwtTokenService(IConfiguration cfg) : IJwtTokenGenerator
 {
     private const string DevFallbackSecret = "levvy-dev-only-jwt-secret-change-in-production-32bytes!";
+    private const int SevenDaysMinutes = 10080;
+    private const int ShortSessionMinutes = 720;
 
-    public (string AccessToken, DateTime ExpiresAtUtc) GenerateToken(User user)
+    public (string AccessToken, DateTime ExpiresAtUtc) GenerateToken(User user, bool rememberMe = true)
     {
         ArgumentNullException.ThrowIfNull(user);
 
         var now = DateTime.UtcNow;
-        var expiryMinutes = ParseExpiryMinutes(cfg);
+        var expiryMinutes = rememberMe
+            ? Math.Max(ParseExpiryMinutes(cfg), SevenDaysMinutes)
+            : ShortSessionMinutes;
         var expiresAtUtc = now.AddMinutes(expiryMinutes);
 
         var headerJson = """{"alg":"HS256","typ":"JWT"}""";

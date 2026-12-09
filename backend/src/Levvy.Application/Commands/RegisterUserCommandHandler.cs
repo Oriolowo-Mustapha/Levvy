@@ -36,6 +36,7 @@ public sealed class RegisterUserCommandHandler(
             PreferredLanguage = UserNormalizationHelper.NormalizeLanguage(request.PreferredLanguage),
             AccessibilityMode = UserNormalizationHelper.NormalizeAccessibilityMode(request.AccessibilityMode),
             CaptionFontSize = UserNormalizationHelper.NormalizeFontSize(request.CaptionFontSize),
+            OnboardingCompleted = false,
             CreatedAtUtc = now,
             LastLoginAtUtc = now
         };
@@ -43,6 +44,6 @@ public sealed class RegisterUserCommandHandler(
         await users.AddAsync(user, ct);
         await users.SaveChangesAsync(ct);
 
-        return Result.Success(UserNormalizationHelper.BuildAuthResponse(user, jwt));
+        return Result.Success(UserNormalizationHelper.BuildAuthResponse(user, jwt, request.RememberMe));
     }
 }

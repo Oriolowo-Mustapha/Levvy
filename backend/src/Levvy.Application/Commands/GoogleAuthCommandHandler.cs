@@ -46,6 +46,7 @@ public sealed class GoogleAuthCommandHandler(
                 PreferredLanguage = UserNormalizationHelper.NormalizeLanguage(request.PreferredLanguage),
                 AccessibilityMode = UserNormalizationHelper.NormalizeAccessibilityMode(request.AccessibilityMode),
                 CaptionFontSize = "md",
+                OnboardingCompleted = false,
                 CreatedAtUtc = now,
                 LastLoginAtUtc = now
             };
@@ -67,6 +68,6 @@ public sealed class GoogleAuthCommandHandler(
         }
 
         await users.SaveChangesAsync(ct);
-        return Result.Success(UserNormalizationHelper.BuildAuthResponse(user, jwt));
+        return Result.Success(UserNormalizationHelper.BuildAuthResponse(user, jwt, request.RememberMe));
     }
 }

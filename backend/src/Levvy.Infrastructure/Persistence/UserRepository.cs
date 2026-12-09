@@ -33,14 +33,36 @@ public sealed class UserRepository(LevvyDbContext db) : IUserRepository
         if (user is null)
             return null;
 
-        var hostedRaw = await db.Sessions
-            .AsNoTracking()
-            .Where(s => s.HostId == userId)
-            .Include(s => s.Participants)
-            .Include(s => s.StudyPack)
-                .ThenInclude(p => p!.Flashcards)
-            .OrderByDescending(s => s.StartedAtUtc)
-            .ToListAsync(ct);
+        var isInstructor = string.Equals(user.Role, "instructor", StringComparison.OrdinalIgnoreCase);
+
+        if (isInstructor)
+        {
+            var hostedRaw = await db.Sessions
+                .AsNoTracking()
+                .Where(s => s.HostId == userId)
+                .Include(s => s.Participants)
+                .Include(s => s.StudyPack)
+                .OrderByDescending(s => s.StartedAtUtc)
+                .ToListAsync(ct);
+
+            var hostedItems = hostedRaw.Select(MapSessionItem).ToList();
+            var totalStudentsReached = hostedRaw.Sum(s => s.Participants.Count(p => !p.IsHost));
+            var totalRecordingsSaved = hostedRaw.Count(s => !string.IsNullOrWhiteSpace(s.RecordingKey));
+            var liveHostedCount = hostedRaw.Count(s => s.EndedAtUtc is null);
+
+            return new UserDashboardDto(
+                UserProfileDto.FromEntity(user),
+                hostedItems.Count,
+                0,
+                0,
+                0,
+                hostedItems,
+                Array.Empty<DashboardSessionItemDto>(),
+                Array.Empty<DashboardStudyPackItemDto>(),
+                totalStudentsReached,
+                totalRecordingsSaved,
+                liveHostedCount);
+        }
 
         var attendedRaw = await db.Sessions
             .AsNoTracking()
@@ -55,11 +77,9 @@ public sealed class UserRepository(LevvyDbContext db) : IUserRepository
             .AsNoTracking()
             .CountAsync(q => q.AskerId == userId, ct);
 
-        var hostedItems = hostedRaw.Select(MapSessionItem).ToList();
         var attendedItems = attendedRaw.Select(MapSessionItem).ToList();
 
-        var studyPacks = hostedRaw
-            .Concat(attendedRaw)
+        var studyPacks = attendedRaw
             .Where(s => s.StudyPack is not null)
             .GroupBy(s => s.Id)
             .Select(g => g.First())
@@ -76,11 +96,11 @@ public sealed class UserRepository(LevvyDbContext db) : IUserRepository
 
         return new UserDashboardDto(
             UserProfileDto.FromEntity(user),
-            hostedItems.Count,
+            0,
             attendedItems.Count,
             questionsAsked,
             studyPacks.Count,
-            hostedItems,
+            Array.Empty<DashboardSessionItemDto>(),
             attendedItems,
             studyPacks);
     }

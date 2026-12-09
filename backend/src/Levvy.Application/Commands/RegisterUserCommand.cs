@@ -14,4 +14,5 @@ public sealed record RegisterUserCommand(
     string? Department = null,
     string? PreferredLanguage = null,
     string? AccessibilityMode = null,
-    string? CaptionFontSize = null) : IRequest<Result<AuthResponseDto>>;
+    string? CaptionFontSize = null,
+    bool RememberMe = true) : IRequest<Result<AuthResponseDto>>;

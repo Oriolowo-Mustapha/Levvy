@@ -10,6 +10,7 @@ import {
   type ReactNode,
 } from "react";
 import { formatMmSs } from "../lib/api";
+import { readAuth } from "../lib/client";
 
 export const languages = [
   ["en", "English"],
@@ -173,6 +174,15 @@ export function AppHeader({
   active?: string;
   back?: { href: string; label: string };
 }) {
+  const [role, setRole] = useState<"student" | "instructor" | null>(null);
+
+  useEffect(() => {
+    const syncRole = () => setRole(readAuth()?.user.role ?? null);
+    syncRole();
+    window.addEventListener("storage", syncRole);
+    return () => window.removeEventListener("storage", syncRole);
+  }, []);
+
   return (
     <header className="app-header">
       {back ? (
@@ -183,25 +193,29 @@ export function AppHeader({
         <LevvyLogo />
       )}
       <nav aria-label="Main navigation" className="header-actions">
-        <Link
-          className="icon-button"
-          aria-current={active === "home" ? "page" : undefined}
-          href="/"
-          aria-label="Join a lecture"
-          title="Join a lecture"
-        >
-          <Icon name="headphones" size={17} />
-        </Link>
-        <Link
-          className="icon-button"
-          aria-current={active === "host" ? "page" : undefined}
-          href="/host"
-          aria-label="Host a lecture"
-          title="Host a lecture"
-          onClick={() => window.dispatchEvent(new Event("levvy:new-host"))}
-        >
-          <Icon name="mic" size={17} />
-        </Link>
+        {role !== "instructor" && (
+          <Link
+            className="icon-button"
+            aria-current={active === "home" ? "page" : undefined}
+            href="/"
+            aria-label="Join a lecture"
+            title="Join a lecture"
+          >
+            <Icon name="headphones" size={17} />
+          </Link>
+        )}
+        {role !== "student" && (
+          <Link
+            className="icon-button"
+            aria-current={active === "host" ? "page" : undefined}
+            href="/host"
+            aria-label="Host a lecture"
+            title="Host a lecture"
+            onClick={() => window.dispatchEvent(new Event("levvy:new-host"))}
+          >
+            <Icon name="mic" size={17} />
+          </Link>
+        )}
         <Link
           className="pill-link"
           aria-current={active === "dashboard" ? "page" : undefined}

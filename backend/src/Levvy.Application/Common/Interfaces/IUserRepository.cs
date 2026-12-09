@@ -16,7 +16,8 @@ public sealed record UserProfileDto(
     string AccessibilityMode,
     string CaptionFontSize,
     DateTime CreatedAtUtc,
-    DateTime LastLoginAtUtc)
+    DateTime LastLoginAtUtc,
+    bool OnboardingCompleted = false)
 {
     public static UserProfileDto FromEntity(User user) => new(
         user.Id,
@@ -32,7 +33,8 @@ public sealed record UserProfileDto(
         user.AccessibilityMode,
         user.CaptionFontSize,
         user.CreatedAtUtc,
-        user.LastLoginAtUtc);
+        user.LastLoginAtUtc,
+        user.OnboardingCompleted);
 }
 
 public sealed record AuthResponseDto(
@@ -68,7 +70,10 @@ public sealed record UserDashboardDto(
     int TotalStudyPacksAvailable,
     IReadOnlyList<DashboardSessionItemDto> HostedSessions,
     IReadOnlyList<DashboardSessionItemDto> AttendedSessions,
-    IReadOnlyList<DashboardStudyPackItemDto> StudyPacks);
+    IReadOnlyList<DashboardStudyPackItemDto> StudyPacks,
+    int TotalStudentsReached = 0,
+    int TotalRecordingsSaved = 0,
+    int LiveHostedCount = 0);
 
 /// <summary>Persistence and dashboard projection boundary for User accounts.</summary>
 public interface IUserRepository

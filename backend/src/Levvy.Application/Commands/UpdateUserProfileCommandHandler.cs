@@ -19,8 +19,11 @@ public sealed class UpdateUserProfileCommandHandler(IUserRepository users)
         user.FirstName = request.FirstName.Trim();
         user.LastName = request.LastName.Trim();
 
-        if (!string.IsNullOrWhiteSpace(request.Role))
+        // Strict role separation: role can be chosen during onboarding, then locked.
+        if (!user.OnboardingCompleted && !string.IsNullOrWhiteSpace(request.Role))
             user.Role = UserNormalizationHelper.NormalizeRole(request.Role);
+        if (request.OnboardingCompleted == true)
+            user.OnboardingCompleted = true;
         if (request.Institution is not null)
             user.Institution = UserNormalizationHelper.TrimOrNull(request.Institution);
         if (request.Department is not null)

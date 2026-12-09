@@ -20,6 +20,7 @@ public class User
     public string PreferredLanguage { get; set; } = "en";
     public string AccessibilityMode { get; set; } = "standard"; // "standard" | "deaf_hoh" | "international"
     public string CaptionFontSize { get; set; } = "md"; // "sm" | "md" | "lg" | "xl"
+    public bool OnboardingCompleted { get; set; }
     public DateTime CreatedAtUtc { get; set; }
     public DateTime LastLoginAtUtc { get; set; }
 

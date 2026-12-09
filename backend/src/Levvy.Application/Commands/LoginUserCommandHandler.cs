@@ -26,6 +26,6 @@ public sealed class LoginUserCommandHandler(
         user.LastLoginAtUtc = DateTime.UtcNow;
         await users.SaveChangesAsync(ct);
 
-        return Result.Success(UserNormalizationHelper.BuildAuthResponse(user, jwt));
+        return Result.Success(UserNormalizationHelper.BuildAuthResponse(user, jwt, request.RememberMe));
     }
 }

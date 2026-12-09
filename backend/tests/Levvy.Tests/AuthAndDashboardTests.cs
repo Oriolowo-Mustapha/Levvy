@@ -219,16 +219,140 @@ public class AuthAndDashboardTests
         Assert.Equal("Kemi", dash.Profile.FirstName);
         Assert.Equal("Lagos State University", dash.Profile.Institution);
         Assert.Equal(1, dash.TotalSessionsHosted);
-        Assert.Equal(1, dash.TotalSessionsAttended);
-        Assert.Equal(1, dash.TotalQuestionsAsked);
-        Assert.Equal(1, dash.TotalStudyPacksAvailable);
+        Assert.Equal(1, dash.TotalRecordingsSaved);
+        Assert.Equal(0, dash.LiveHostedCount);
+        Assert.Equal(0, dash.TotalSessionsAttended);
+        Assert.Equal(0, dash.TotalQuestionsAsked);
+        Assert.Equal(0, dash.TotalStudyPacksAvailable);
         Assert.Single(dash.HostedSessions);
         Assert.True(dash.HostedSessions[0].HasStudyPack);
         Assert.True(dash.HostedSessions[0].HasRecording);
+        Assert.Empty(dash.AttendedSessions);
+        Assert.Empty(dash.StudyPacks);
+    }
+
+    [Fact]
+    public async Task Student_dashboard_excludes_hosted_rooms_and_scopes_study_packs_to_attended_lectures()
+    {
+        var (sp, db, conn) = BuildTestServices();
+        using var _ = db;
+        using var __ = conn;
+        var mediator = sp.GetRequiredService<IMediator>();
+
+        var auth = await mediator.Send(new RegisterUserCommand(
+            "Zainab",
+            "Bello",
+            "zainab@levvy.tech",
+            "StrongPass!99",
+            Role: "student"));
+        var studentId = auth.Value.User.Id;
+        var attendedId = Guid.NewGuid();
+        var now = DateTime.UtcNow;
+
+        db.Sessions.Add(new Session
+        {
+            Id = attendedId,
+            Code = "STD-301",
+            Title = "Linear Algebra",
+            HostId = Guid.NewGuid(),
+            StartedAtUtc = now.AddHours(-1),
+            EndedAtUtc = now,
+            Participants = new List<Participant>
+            {
+                new()
+                {
+                    Id = Guid.NewGuid(),
+                    SessionId = attendedId,
+                    UserId = studentId,
+                    DisplayName = "Zainab",
+                    PreferredLanguage = "en",
+                    JoinedAtUtc = now.AddMinutes(-50)
+                }
+            },
+            StudyPack = new StudyPack
+            {
+                Id = Guid.NewGuid(),
+                SessionId = attendedId,
+                Summary = "Eigenvalues [02:10]",
+                GeneratedAtUtc = now,
+                Flashcards = new List<Flashcard>
+                {
+                    new() { Id = Guid.NewGuid(), Front = "What is lambda?", Back = "Eigenvalue", SourceOffsetMs = 130_000 }
+                }
+            }
+        });
+        await db.SaveChangesAsync();
+
+        var dash = (await mediator.Send(new GetUserDashboardQuery(studentId))).Value;
+        Assert.Equal(0, dash.TotalSessionsHosted);
+        Assert.Empty(dash.HostedSessions);
+        Assert.Equal(1, dash.TotalSessionsAttended);
+        Assert.Equal(1, dash.TotalStudyPacksAvailable);
         Assert.Single(dash.AttendedSessions);
-        Assert.True(dash.AttendedSessions[0].IsLive);
         Assert.Single(dash.StudyPacks);
-        Assert.Equal(1, dash.StudyPacks[0].FlashcardCount);
+    }
+
+    [Fact]
+    public void JwtTokenService_enforces_seven_day_expiry_when_remembered_even_with_low_env_expiry()
+    {
+        var cfg = new ConfigurationBuilder()
+            .AddInMemoryCollection(new Dictionary<string, string?>
+            {
+                ["Jwt:Secret"] = "test-only-super-secret-jwt-signing-key-32-chars!!",
+                ["Jwt:ExpiryMinutes"] = "120"
+            })
+            .Build();
+        var service = new Levvy.Infrastructure.Authentication.JwtTokenService(cfg);
+        var user = new User
+        {
+            Id = Guid.NewGuid(),
+            Email = "persist@levvy.tech",
+            FirstName = "Ayo",
+            LastName = "Sadiq",
+            Role = "instructor",
+            PreferredLanguage = "en"
+        };
+
+        var before = DateTime.UtcNow;
+        var (_, rememberedExpiry) = service.GenerateToken(user, rememberMe: true);
+        var (_, sessionExpiry) = service.GenerateToken(user, rememberMe: false);
+
+        Assert.True((rememberedExpiry - before).TotalDays >= 6.99);
+        Assert.InRange((sessionExpiry - before).TotalHours, 11.9, 12.1);
+    }
+
+    [Fact]
+    public async Task Onboarding_completes_once_and_locks_user_role()
+    {
+        var (sp, db, conn) = BuildTestServices();
+        using var _ = db;
+        using var __ = conn;
+        var mediator = sp.GetRequiredService<IMediator>();
+
+        var reg = await mediator.Send(new RegisterUserCommand(
+            "Dapo",
+            "Ojo",
+            "dapo@levvy.tech",
+            "StrongPass!99",
+            Role: "student"));
+        Assert.False(reg.Value.User.OnboardingCompleted);
+
+        var onboarded = await mediator.Send(new UpdateUserProfileCommand(
+            reg.Value.User.Id,
+            "Dapo",
+            "Ojo",
+            Role: "instructor",
+            OnboardingCompleted: true));
+        Assert.True(onboarded.Value.OnboardingCompleted);
+        Assert.Equal("instructor", onboarded.Value.Role);
+
+        // Role change after onboarding completion must be ignored
+        var afterLock = await mediator.Send(new UpdateUserProfileCommand(
+            reg.Value.User.Id,
+            "Dapo",
+            "Ojo",
+            Role: "student"));
+        Assert.Equal("instructor", afterLock.Value.Role);
     }
 
     private sealed class FakeGoogleVerifier : IGoogleAuthVerifier

@@ -3,11 +3,23 @@ import Image from "next/image";
 import { useEffect, useState } from "react";
 import { toDataURL } from "qrcode";
 
-export function JoinQr({ url }: { url: string }) {
+export function JoinQr({
+  url,
+  size = 110,
+  compact = false,
+}: {
+  url: string;
+  size?: number;
+  compact?: boolean;
+}) {
   const [image, setImage] = useState("");
   useEffect(() => {
     let active = true;
-    void toDataURL(url, { width: 160, margin: 2, errorCorrectionLevel: "M" })
+    void toDataURL(url, {
+      width: Math.max(160, size * 2),
+      margin: 2,
+      errorCorrectionLevel: "M",
+    })
       .then((data) => {
         if (active) setImage(data);
       })
@@ -15,21 +27,23 @@ export function JoinQr({ url }: { url: string }) {
     return () => {
       active = false;
     };
-  }, [url]);
+  }, [url, size]);
   return image ? (
-    <div className="join-qr">
+    <div className="join-qr" style={compact ? { justifyContent: "center" } : undefined}>
       <Image
         src={image}
-        width={110}
-        height={110}
+        width={size}
+        height={size}
         alt="QR code to join this lecture"
         unoptimized
       />
-      <span>
-        Scan, join,
-        <br />
-        follow along.
-      </span>
+      {!compact && (
+        <span>
+          Scan, join,
+          <br />
+          follow along.
+        </span>
+      )}
     </div>
   ) : null;
 }

@@ -42,7 +42,8 @@ public static class AuthEndpoints
                 req.Department,
                 req.PreferredLanguage,
                 req.AccessibilityMode,
-                req.CaptionFontSize), ct);
+                req.CaptionFontSize,
+                req.RememberMe), ct);
 
             if (result.IsFailure)
                 return Results.Conflict(new { error = result.Error.Description, code = result.Error.Code });
@@ -62,7 +63,7 @@ public static class AuthEndpoints
     {
         try
         {
-            var result = await sender.Send(new LoginUserCommand(req.Email, req.Password), ct);
+            var result = await sender.Send(new LoginUserCommand(req.Email, req.Password, req.RememberMe), ct);
             if (result.IsFailure)
                 return Results.Json(new { error = result.Error.Description, code = result.Error.Code }, statusCode: StatusCodes.Status401Unauthorized);
 
@@ -87,7 +88,8 @@ public static class AuthEndpoints
                 req.Institution,
                 req.Department,
                 req.PreferredLanguage,
-                req.AccessibilityMode), ct);
+                req.AccessibilityMode,
+                req.RememberMe), ct);
 
             if (result.IsFailure)
                 return Results.Json(new { error = result.Error.Description, code = result.Error.Code }, statusCode: StatusCodes.Status401Unauthorized);

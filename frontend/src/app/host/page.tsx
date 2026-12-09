@@ -96,11 +96,15 @@ function HostContent({
   const [saved, setSaved] = useState(false);
   const [uploadNote, setUploadNote] = useState("");
   const [ended, setEnded] = useState(false);
-  const signedIn = !!readAuth();
+  const auth = readAuth();
+  const signedIn = !!auth;
+  const isStudent = auth?.user.role === "student";
   const [hasPending, setHasPending] = useState(false);
   const link = created ? `${location.origin}/session/${created.code}` : "";
   const [confirm, setConfirm] = useState(false);
+  const [projector, setProjector] = useState(false);
   const dialog = useRef<HTMLDialogElement>(null);
+  const projectorDialog = useRef<HTMLDialogElement>(null);
   const pendingBlob = useRef<Blob | null>(null);
   const lecture = useLecture(created?.code || "", target, "host");
   const recorder = useRecorder(lecture.send, source);
@@ -137,6 +141,10 @@ function HostContent({
     if (confirm) dialog.current?.showModal();
     else dialog.current?.close();
   }, [confirm]);
+  useEffect(() => {
+    if (projector) projectorDialog.current?.showModal();
+    else projectorDialog.current?.close();
+  }, [projector]);
   useEffect(() => {
     function beforeUnload(e: BeforeUnloadEvent) {
       if (recorder.recording || pendingBlob.current) {
@@ -248,6 +256,35 @@ function HostContent({
   }
   const locked = recorder.recording || busy;
   const errors = [error, recorder.error, lecture.error].filter(Boolean);
+  if (isStudent)
+    return (
+      <>
+        <AppHeader active="host" />
+        <main id="main" className="home-top">
+          <section className="home-hero">
+            <AudioVisualizer hero />
+            <h1>
+              Lecturer Studio
+              <span>Lecturer Accounts Only</span>
+            </h1>
+            <p>
+              You are signed in with a Student account. Hosting live lectures
+              and managing broadcast rooms is reserved for Lecturer accounts.
+            </p>
+          </section>
+          <div className="pill-switch">
+            <Link className="button primary" href="/dashboard">
+              Back to Student Dashboard
+              <PillDot />
+            </Link>
+            <Link className="button secondary" href="/">
+              Join a lecture
+              <Icon name="headphones" size={15} />
+            </Link>
+          </div>
+        </main>
+      </>
+    );
   if (!created)
     return (
       <>
@@ -509,6 +546,16 @@ function HostContent({
               <CopyButton text={link} />
             </div>
             <JoinQr url={link} />
+            <div className="pill-switch" style={{ marginTop: 10 }}>
+              <button
+                type="button"
+                className="button secondary small"
+                onClick={() => setProjector(true)}
+              >
+                <Icon name="expand" size={14} />
+                Projector mode
+              </button>
+            </div>
             <p className="muted">
               {lecture.session?.participantCount ?? 0} participants in this room
             </p>
@@ -606,6 +653,25 @@ function HostContent({
             </section>
           )}
         </aside>
+        <dialog
+          ref={projectorDialog}
+          onCancel={() => setProjector(false)}
+          className="projector-dialog"
+          aria-labelledby="projector-title"
+        >
+          <div className="projector-stage">
+            <span className="muted">Join live captions &amp; translation</span>
+            <h2 id="projector-title">{title}</h2>
+            <div className="projector-code">{created.code}</div>
+            <JoinQr url={link} size={240} compact />
+            <p className="muted" style={{ wordBreak: "break-all" }}>
+              {link}
+            </p>
+            <SecondaryActionButton onClick={() => setProjector(false)}>
+              Close projector view
+            </SecondaryActionButton>
+          </div>
+        </dialog>
         <dialog
           ref={dialog}
           onCancel={() => setConfirm(false)}

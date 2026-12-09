@@ -100,7 +100,8 @@ public static class UserEndpoints
                 req.PreferredLanguage,
                 req.AccessibilityMode,
                 req.CaptionFontSize,
-                req.AvatarUrl), ct);
+                req.AvatarUrl,
+                req.OnboardingCompleted), ct);
 
             if (result.IsFailure)
                 return Results.NotFound(new { error = result.Error.Description, code = result.Error.Code });

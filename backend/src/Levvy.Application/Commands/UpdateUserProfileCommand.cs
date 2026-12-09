@@ -14,4 +14,5 @@ public sealed record UpdateUserProfileCommand(
     string? PreferredLanguage = null,
     string? AccessibilityMode = null,
     string? CaptionFontSize = null,
-    string? AvatarUrl = null) : IRequest<Result<UserProfileDto>>;
+    string? AvatarUrl = null,
+    bool? OnboardingCompleted = null) : IRequest<Result<UserProfileDto>>;

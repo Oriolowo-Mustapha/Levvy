@@ -303,12 +303,28 @@ public static class SessionEndpoints
 
     private static async Task<IResult> CreateSession(
         CreateSessionRequest req,
+        HttpContext http,
+        IJwtTokenGenerator jwt,
+        IUserRepository users,
         ISender sender,
         CancellationToken ct)
     {
         try
         {
-            var result = await sender.Send(new CreateSessionCommand(req.Title, req.HostId ?? Guid.NewGuid()), ct);
+            var bearerUserId = HttpUserResolver.TryResolveFromBearer(http, jwt);
+            if (bearerUserId is not null)
+            {
+                var user = await users.GetByIdAsync(bearerUserId.Value, ct);
+                if (user is not null && !string.Equals(user.Role, "instructor", StringComparison.OrdinalIgnoreCase))
+                {
+                    return Results.Json(
+                        new { error = "Only lecturer accounts can host a lecture." },
+                        statusCode: StatusCodes.Status403Forbidden);
+                }
+            }
+
+            var hostId = bearerUserId ?? req.HostId ?? Guid.NewGuid();
+            var result = await sender.Send(new CreateSessionCommand(req.Title, hostId), ct);
             return Results.Created($"/sessions/{result.Code}", result);
         }
         catch (ValidationException ex)
